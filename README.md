@@ -1,91 +1,150 @@
 # CaterPro — Backend (Server)
 
-**CaterPro** is a catering service management platform that connects customers with professional catering businesses. Customers explore fixed-price catering packages, request bookings for their events, track progress, and pay the full amount only after the service is completed. Catering managers manage packages, menus, booking requests and events; admins manage the whole platform.
+**CaterPro** is a catering service management platform that connects customers with professional catering businesses. Customers explore fixed-price catering packages, request bookings for their events, track progress, and pay the full amount only **after** the service is completed. Catering managers manage packages, menus, booking requests and events; admins manage the whole platform.
 
-> This repository contains the **Express 5 + MongoDB REST API**. The Next.js frontend (including Better Auth) lives in the separate `caterpro-client` repository.
+> This repository contains the **Express 5 + MongoDB REST API**. The Next.js frontend (UI + Better Auth) lives in the separate client repository: [caterpro_frontend-](https://github.com/rehat2007/caterpro_frontend-).
 
-## Status
+## Live API
 
-Phase 1 boilerplate is complete: Express app wiring (helmet, CORS, rate limiting, JSON parsing, error handling), MongoDB connection, env config, `/api/health`, lazy Stripe client, Cloudinary config and folder structure. Domain models, auth middleware and feature routes are built in the following phases (see `PLAN.md`).
+- **Base URL:** `https://<your-render-domain>/api` _(add after deploying)_
+- **Health check:** `GET https://<your-render-domain>/api/health`
+- **Frontend:** `https://<your-vercel-domain>` _(add after deploying)_
+
+## Demo Accounts
+
+Created by `npm run seed` (run it after the frontend is reachable — Better Auth creates the accounts):
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@caterpro.com` | `Admin@12345` |
+| Catering Manager | `manager@caterpro.com` | `Manager@12345` |
+| Customer | `customer@caterpro.com` | `Customer@12345` |
 
 ## Tech Stack
 
-- Node.js 22+ (ESM, JavaScript) + Express 5
-- MongoDB Atlas + Mongoose 9
-- `jose` — verifies Better Auth JWTs via the frontend's JWKS endpoint
-- Zod — request validation
-- Stripe (Checkout, pay-after-completion) — BDT totals converted at checkout via `BDT_PER_USD`
-- Cloudinary + Multer — image uploads
+- **Node.js 22+** (ESM, JavaScript) · **Express 5** · **Mongoose 9** · **MongoDB Atlas**
+- `jose` — verifies Better Auth JWTs against the frontend's JWKS endpoint (`${BETTER_AUTH_URL}/api/auth/jwks`)
+- `zod` — request validation (body, query, params) · `multer` + `cloudinary` — image uploads
+- `stripe` — Stripe Checkout, pay-after-completion · `pdfkit` — quotation PDFs · `nodemailer` — email notifications
 - `@google/genai` — Gemini AI Catering Assistant
-- Nodemailer — email notifications, PDFKit — quotation PDFs
-- helmet, cors, morgan, express-rate-limit (in-memory — no Redis/Docker needed)
+- `helmet`, `cors`, `morgan`, `express-rate-limit` (in-memory — no Redis/Docker/queues needed at this scale)
+
+## Key Features
+
+- **Auth & RBAC**: JWT verification via remote JWKS (Better Auth), fresh DB user lookup on every request (role / `isActive` changes apply immediately), role middleware (`customer` / `manager` / `admin`), ownership checks scoped by user id.
+- **Public catalog (server-side search/filter/sort/pagination — Challenge 1)**: `GET /api/packages` with name search, category filter, price range, sorting, pagination and `featured=true`; package details; categories with live package counts (aggregation); testimonials; contact form.
+- **Bookings**: server-computed totals (`pricePerPerson × guestCount` — the client can never send an amount), package/manager/customer snapshots, status workflow `pending → confirmed → preparing → in_progress → completed` (+ `rejected` / `cancelled`), customer cancel only while pending, issue reporting.
+- **Payments (Stripe Checkout, test mode)**: pay only after an event is Completed; BDT total converted to USD (`BDT_PER_USD`) because Stripe has no BDT; open checkout session reuse; raw-body webhook with signature verification; **idempotent** verification on both the success redirect and the webhook (atomic `pending → paid` flip, amount/currency/reference re-checked); managers can never mark paid.
+- **PDF quotations**: branded PDFKit quotation for accepted bookings (`GET /api/bookings/:id/quotation.pdf`), also attached to the booking-accepted email.
+- **Reviews**: only for own booking after Completed **and** Paid; one per booking; recalculates package rating/count via aggregation; testimonials feed the home page.
+- **Wishlist**: toggle saved packages with live visibility filtering.
+- **Notifications & emails**: in-app notifications for booking requests, accept/reject, cancellations, event progress, completed events, payments, reviews, issues, partner applications; branded HTML emails via Nodemailer (silently skipped if SMTP is not configured).
+- **Manager dashboard**: package CRUD with nested menu items (delete archives when bookings exist to keep history), accept/reject requests, strict event status transitions (`Confirmed → Preparation → In Progress → Completed`), calendar events, payments overview, business profile.
+- **Admin dashboard**: platform statistics, manager management (list/details/create via Better Auth sign-up proxy/activate/deactivate), partner applications (approve → role upgraded + business profile created), user role changes with guards (no self-change, no last-admin demotion, no demoting managers with active events), package moderation (edit/hide/remove), categories CRUD, bookings moderation (filters, resolve/dismiss reported issues, cancel fraudulent bookings), transactions overview.
+- **Analytics (Challenge 3)**: MongoDB aggregation pipelines (`$facet`, `$group`, `$lookup`-free snapshots) power customer, manager and admin dashboards — bookings per manager, monthly revenue, status distribution, popular packages, top managers, platform-wide statistics, awaiting-payment totals.
+- **AI Catering Assistant**: `POST /api/ai/chat` — Gemini (`@google/genai`) with the live catalog injected into the system prompt (never invents packages/prices); graceful 429/502 error mapping; rate limited; key stays on the server. If `GEMINI_API_KEY` is missing, a clearly-labelled local demo fallback answers from the real catalog.
+- **Uploads**: `POST /api/uploads/image` (JPG/PNG/WebP ≤ 5 MB) → Cloudinary when configured, otherwise a local disk fallback served from `/uploads/...` for development.
+
+## API Overview
+
+Base path: `/api`. Success envelope: `{ "success": true, "data": ..., "meta"?: { page, limit, total, totalPages } }`. Error envelope: `{ "success": false, "message": "...", "code": "...", "errors"?: [{ field, message }] }`.
+
+| Group | Endpoints |
+|---|---|
+| Public | `GET /health`, `GET /packages`, `GET /packages/:id`, `GET /categories`, `GET /testimonials`, `POST /contact`, `POST /ai/chat` |
+| Any signed-in user | `GET /auth/me`, `PATCH /profile`, `POST /uploads/image`, `GET /notifications`, `PATCH /notifications/read-all`, `PATCH /notifications/:id/read` |
+| Customer | `POST /partner-requests`, `GET /partner-requests/me`, `POST /bookings`, `GET /bookings/my`, `GET /bookings/my/summary`, `GET /bookings/:id`, `GET /bookings/:id/quotation.pdf`, `PATCH /bookings/:id/cancel`, `POST /bookings/:id/issues`, `POST /payments/initiate`, `GET /payments/my`, `POST /reviews`, `GET /reviews/booking/:bookingId`, `GET /wishlist`, `GET /wishlist/ids`, `POST /wishlist/:packageId`, `DELETE /wishlist/:packageId` |
+| Stripe callbacks | `GET /payments/stripe/success`, `GET /payments/stripe/cancel`, `POST /payments/stripe/webhook` (raw body) |
+| Manager | `GET /manager/stats`, `GET/POST /manager/packages`, `GET/PATCH/DELETE /manager/packages/:id`, `PATCH /manager/packages/:id/publish`, `GET /manager/bookings`, `GET /manager/bookings/:id`, `PATCH /manager/bookings/:id/accept`, `PATCH /manager/bookings/:id/reject`, `GET /manager/events`, `PATCH /manager/events/:id/status`, `GET /manager/payments`, `GET /manager/payments/:id`, `GET/PUT /manager/profile` |
+| Admin | `GET /admin/stats`, `GET/POST /admin/managers`, `GET /admin/managers/:id`, `PATCH /admin/managers/:id/status`, `GET /admin/partner-requests`, `PATCH /admin/partner-requests/:id`, `GET /admin/users`, `GET /admin/users/:id`, `PATCH /admin/users/:id/role`, `GET /admin/packages`, `GET/PATCH/DELETE /admin/packages/:id`, `PATCH /admin/packages/:id/visibility`, `GET/POST /admin/categories`, `PATCH/DELETE /admin/categories/:id`, `GET /admin/bookings`, `GET /admin/bookings/:id`, `PATCH /admin/bookings/:id/issue`, `PATCH /admin/bookings/:id/cancel`, `GET /admin/transactions`, `GET /admin/transactions/summary`, `GET /admin/transactions/:id` |
+
+Authentication endpoints (`/api/auth/*`: sign-up, sign-in, Google OAuth, sign-out, session, JWT token, JWKS) are served by Better Auth in the frontend app.
 
 ## Getting Started
 
 ```bash
 npm install
-cp .env.example .env     # then fill in real values
-npm run dev              # http://localhost:5000  (node --watch)
+cp .env.example .env       # fill in real values
+npm run dev                # http://localhost:5000 (node --watch)
 ```
 
-Check it is alive:
+Check it is alive: `curl http://localhost:5000/api/health`
+
+> **Local development without MongoDB/Atlas:** `npm run dev:local` starts a persistent single-node MongoDB replica set (data in `backend/.mongo-data`, port 27017 — a replica set because Better Auth transactions need one) and then boots the API.
+
+### Seeding demo data
+
+With the frontend running (it hosts Better Auth's sign-up endpoint):
 
 ```bash
-curl http://localhost:5000/api/health
-# { "success": true, "data": { "status": "ok", "database": "connected", ... } }
+npm run seed          # creates admin/manager/customer accounts, 5 categories, 9 packages, bookings, payments, reviews
+npm run promote-admin -- someone@example.com   # promote any existing account to Admin
 ```
-
-> The frontend's Better Auth setup writes users into the same MongoDB database (`caterpro`). You need `MONGODB_URI` pointing at that database.
 
 ### Scripts
 
 | Script | Purpose |
 |---|---|
-| `npm run dev` | Start with auto-reload (`node --watch`) |
+| `npm run dev` | Start with auto-reload (`node --watch`) using `MONGODB_URI` from `.env` |
+| `npm run dev:local` | Start a local MongoDB replica set + the API (no Atlas needed) |
 | `npm start` | Start for production |
+| `npm run seed` | Seed demo accounts, categories, packages, bookings, transactions and reviews (idempotent) |
+| `npm run promote-admin -- <email>` | Promote an existing account to Admin |
 
 ## Environment Variables
 
 | Variable | Description |
 |---|---|
-| `NODE_ENV`, `PORT` | Runtime settings (Render injects `PORT`) |
-| `MONGODB_URI` | MongoDB Atlas connection string (includes db name `caterpro`) |
-| `FRONTEND_URL` | Comma-separated allowed CORS origins + post-payment redirect target |
+| `NODE_ENV`, `PORT` | Runtime settings (Render injects `PORT`; set `NODE_ENV=production` on Render) |
+| `MONGODB_URI` | MongoDB Atlas URI including database name (e.g. `.../caterpro`) |
+| `FRONTEND_URL` | Allowed CORS origin(s), comma-separated + post-payment redirect target |
 | `BETTER_AUTH_URL` | Public frontend URL — JWKS at `${BETTER_AUTH_URL}/api/auth/jwks`, JWT issuer/audience |
-| `BACKEND_URL` | Public URL of this API (Stripe success/cancel URLs) |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary uploads |
+| `BACKEND_URL` | Public URL of this API (used to build Stripe success/cancel URLs) |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary uploads (unset = local development disk fallback) |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe test/live keys |
-| `BDT_PER_USD` | Conversion rate used to charge BDT totals via Stripe (Stripe has no BDT) |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini assistant |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | Email notifications (blank = disabled) |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DEMO_*_EMAIL`, `DEMO_*_PASSWORD` | Seed scripts only |
+| `BDT_PER_USD` | Conversion rate used to charge BDT totals via Stripe (default `120`) |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini AI assistant (unset = local demo fallback answer) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | Email notifications (unset = emails skipped) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DEMO_MANAGER_EMAIL`, `DEMO_MANAGER_PASSWORD`, `DEMO_CUSTOMER_EMAIL`, `DEMO_CUSTOMER_PASSWORD` | Seed script only (defaults exist for local dev — change them for production) |
+
+## Stripe Payment Flow (test mode)
+
+1. Customer clicks **Pay Now** on a Completed + unpaid booking → `POST /api/payments/initiate` → a pending `Transaction` + Stripe Checkout Session (USD equivalent of the BDT total) is created; an existing open session is reused.
+2. Stripe redirects back to `GET /api/payments/stripe/success` (or `/cancel`) → the backend verifies the session with Stripe, finalizes idempotently and redirects to the booking page with `?payment=success|failed|cancelled`.
+3. `POST /api/payments/stripe/webhook` (raw body, mounted before `express.json()`) handles `checkout.session.completed`, `checkout.session.expired` and `checkout.session.async_payment_failed` as a backup when the browser is closed.
+4. Finalizing flips the transaction `pending → paid` with a conditional update, marks the booking `paymentStatus: paid`, creates notifications and sends receipt emails.
+
+Local webhook testing: `stripe listen --forward-to localhost:5000/api/payments/stripe/webhook` and put the printed `whsec_...` into `STRIPE_WEBHOOK_SECRET`. Test card: `4242 4242 4242 4242`, any future expiry, any CVC.
+
+## Deployment (Render)
+
+1. Create a **Web Service** from this repository (root directory = repo root; runtime Node; Node 22+).
+2. **Build command:** `npm install --omit=dev` (the backend has no build step; this skips dev-only helpers like `mongodb-memory-server`).
+3. **Start command:** `npm start` · **Health check path:** `/api/health`.
+4. Add all environment variables (`NODE_ENV=production`, `MONGODB_URI`, `FRONTEND_URL=https://<vercel-domain>`, `BETTER_AUTH_URL=https://<vercel-domain>`, `BACKEND_URL=https://<render-domain>`, Cloudinary, Stripe, Gemini, SMTP, seed credentials).
+5. In the Stripe dashboard add a webhook endpoint `https://<render-domain>/api/payments/stripe/webhook` for `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_failed`, then set `STRIPE_WEBHOOK_SECRET` and redeploy.
+6. Run `npm run seed` once locally with `MONGODB_URI` and `BETTER_AUTH_URL` pointing at production (the frontend must be live during seeding).
+7. Optional: ping `https://<render-domain>/api/health` every 5–10 minutes (e.g. cron-job.org / UptimeRobot) to reduce free-tier cold starts.
 
 ## Folder Structure
 
 ```
 src/
-├── server.js            # Boot: connect DB → listen → graceful shutdown
-├── app.js               # Express app: trust proxy, helmet, CORS, rate limit, JSON, routes, errors
-├── config/              # env.js, db.js, cloudinary.js, stripe.js
-├── middleware/          # error.js (central error handler), notFound.js, rateLimiters.js
-│                        # (auth/authorize/validate/upload added in Phase 3)
-├── routes/              # index.js — /api/health + future route mounts
-├── controllers/         # (populated in later phases)
-├── services/            # (payments, AI, email, PDF, stats — later phases)
-├── models/              # (Mongoose models — Phase 3)
-├── validators/          # (Zod schemas — later phases)
-└── utils/               # ApiError.js, asyncHandler.js, codes.js, response.js
-scripts/                 # seed + promote-admin scripts (Phase 13)
+├── server.js                    # Boot: connect DB → listen → graceful shutdown
+├── app.js                       # Express app: trust proxy, helmet, CORS, rate limit, Stripe webhook raw body, JSON, routes, errors
+├── config/                      # env.js, db.js, cloudinary.js, stripe.js
+├── middleware/                  # auth.js (JWKS + fresh DB user), authorize.js, validate.js (Zod), upload.js, error.js, notFound.js, rateLimiters.js
+├── models/                      # User, ManagerProfile, PartnerRequest, Category, Package, Booking, Transaction, Review, Wishlist, Notification, ContactMessage
+├── controllers/                 # public, profile, booking, notification, manager.*, payment, review, wishlist, partner, ai, admin.*
+├── services/                    # payment, email, quotation (PDF), ai, upload, notification
+├── routes/                      # index + one router per domain
+├── validators/                  # Zod schemas per domain
+└── utils/                       # ApiError, asyncHandler, codes, response, format (serializers), generators
+scripts/                         # seed.js, promote-admin.js, dev-local.js
 ```
-
-## API Conventions
-
-- Success: `{ "success": true, "data": ..., "meta"?: { page, limit, total, totalPages } }`
-- Error: `{ "success": false, "message": "...", "code": "ERROR_CODE", "errors"?: [{ field, message }] }`
-- Auth: `Authorization: Bearer <jwt>` issued by Better Auth (frontend). Express verifies the signature against the JWKS endpoint, then loads the **fresh** user from the `user` collection (role + `isActive` are always checked server-side).
-
-**Planned route groups:** public catalog (`/packages`, `/categories`, `/testimonials`, `/contact`), `/ai/chat`, `/uploads/image`, `/profile`, `/notifications`, `/wishlist`, `/reviews`, `/bookings`, `/payments` (initiate, `/my`, `/stripe/success|cancel|webhook`), `/manager/*`, `/admin/*`. See `PLAN.md §4.6` for the full endpoint catalog.
 
 ## npm Packages Used
 
-**Runtime:** `express`, `mongoose`, `dotenv`, `cors`, `helmet`, `morgan`, `jose`, `zod`, `multer`, `cloudinary`, `stripe`, `pdfkit`, `nodemailer`, `express-rate-limit`
+**Runtime:** `express`, `mongoose`, `dotenv`, `cors`, `helmet`, `morgan`, `jose`, `zod`, `multer`, `cloudinary`, `stripe`, `pdfkit`, `nodemailer`, `express-rate-limit`, `@google/genai`
+
+**Dev:** `mongodb-memory-server` (local replica-set helper for `npm run dev:local` only)
