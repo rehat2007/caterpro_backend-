@@ -8,6 +8,8 @@ import notificationRoutes from "./notification.routes.js";
 import managerRoutes from "./manager.routes.js";
 import paymentRoutes from "./payment.routes.js";
 import reviewRoutes from "./review.routes.js";
+import adminRoutes from "./admin.routes.js";
+import partnerRoutes from "./partner.routes.js";
 
 const router = Router();
 
@@ -36,6 +38,8 @@ router.use("/notifications", notificationRoutes);
 router.use("/manager", managerRoutes);
 router.use("/payments", paymentRoutes); // initiate, /my, /stripe/success|cancel (webhook is in app.js)
 router.use("/reviews", reviewRoutes);
+router.use("/admin", adminRoutes);
+router.use("/partner-requests", partnerRoutes);
 
 /*
  * Route mounting plan (PLAN.md §4.6) — add in the matching phases:
@@ -43,7 +47,10 @@ router.use("/reviews", reviewRoutes);
  *   router.use("/ai", aiRoutes);                // POST /ai/chat
  *   router.use("/wishlist", wishlistRoutes);
  *   router.use("/reviews", reviewRoutes);
+router.use("/admin", adminRoutes);
+router.use("/partner-requests", partnerRoutes);
  *   router.use("/admin", adminRoutes);
+router.use("/partner-requests", partnerRoutes);
  */
 
 export default router;
