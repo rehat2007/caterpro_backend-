@@ -9,6 +9,7 @@ import { UPLOADS_ROOT } from "./services/upload.service.js";
 import { notFound } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/error.js";
 import { generalLimiter } from "./middleware/rateLimiters.js";
+import { stripeWebhook } from "./controllers/payment.controller.js";
 import { ApiError } from "./utils/ApiError.js";
 import { ERROR_CODES } from "./utils/codes.js";
 
@@ -53,16 +54,13 @@ export function createApp() {
 
   app.use(generalLimiter);
 
-  /*
-   * IMPORTANT (Phase 8): the Stripe webhook needs the RAW request body to verify
-   * its signature. Mount it with express.raw() BEFORE express.json():
-   *
-   *   app.use(
-   *     "/api/payments/stripe/webhook",
-   *     express.raw({ type: "application/json" }),
-   *     stripeWebhookHandler
-   *   );
-   */
+  // Stripe webhook: needs the RAW body to verify the signature, so it MUST be
+  // mounted BEFORE express.json().
+  app.post(
+    "/api/payments/stripe/webhook",
+    express.raw({ type: "application/json" }),
+    stripeWebhook
+  );
 
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ extended: true, limit: "1mb" }));

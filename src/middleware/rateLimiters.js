@@ -25,7 +25,10 @@ export const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 600,
   skip: (req) =>
-    req.path === "/health" || req.path.startsWith("/payments/stripe/"),
+    req.path === "/health" ||
+    req.path === "/api/health" ||
+    req.path.startsWith("/payments/stripe/") ||
+    req.path.startsWith("/api/payments/stripe/"),
 });
 
 /** AI assistant — expensive upstream API calls. */
