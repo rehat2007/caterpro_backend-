@@ -1,0 +1,38 @@
+import { Router } from "express";
+import mongoose from "mongoose";
+
+const router = Router();
+
+const DB_STATES = ["disconnected", "connected", "connecting", "disconnecting"];
+
+/** GET /api/health — used by Render health checks, keep-alive pings and uptime monitors. */
+router.get("/health", (_req, res) => {
+  res.status(200).json({
+    success: true,
+    data: {
+      status: "ok",
+      service: "caterpro-api",
+      uptimeSeconds: Math.round(process.uptime()),
+      database: DB_STATES[mongoose.connection.readyState] ?? "unknown",
+      timestamp: new Date().toISOString(),
+    },
+  });
+});
+
+/*
+ * Route mounting plan (PLAN.md §4.6) — add in the matching phases:
+ *
+ *   router.use("/", publicRoutes);              // packages, categories, testimonials, contact
+ *   router.use("/ai", aiRoutes);                // POST /ai/chat
+ *   router.use("/uploads", uploadRoutes);       // POST /uploads/image
+ *   router.use("/profile", profileRoutes);      // PATCH /profile
+ *   router.use("/notifications", notificationRoutes);
+ *   router.use("/wishlist", wishlistRoutes);
+ *   router.use("/reviews", reviewRoutes);
+ *   router.use("/bookings", bookingRoutes);
+ *   router.use("/payments", paymentRoutes);     // initiate, /my, /stripe/success|cancel|webhook
+ *   router.use("/manager", managerRoutes);
+ *   router.use("/admin", adminRoutes);
+ */
+
+export default router;

@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+
+# env files — never commit real secrets (.env.example must stay tracked)
+.env
+.env.*
+!.env.example
+
+# logs
+logs/
+*.log
+npm-debug.log*
+
+# misc
+.DS_Store
+Thumbs.db
+coverage/
+.vercel/
+*.tsbuildinfo
