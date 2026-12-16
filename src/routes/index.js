@@ -3,6 +3,8 @@ import mongoose from "mongoose";
 import uploadRoutes from "./upload.routes.js";
 import { authMeRouter, profileRouter } from "./profile.routes.js";
 import publicRoutes from "./public.routes.js";
+import bookingRoutes from "./booking.routes.js";
+import notificationRoutes from "./notification.routes.js";
 
 const router = Router();
 
@@ -26,12 +28,13 @@ router.use("/uploads", uploadRoutes);
 router.use("/auth", authMeRouter);
 router.use("/profile", profileRouter);
 router.use("/", publicRoutes); // public catalog: packages, categories, testimonials, contact
+router.use("/bookings", bookingRoutes);
+router.use("/notifications", notificationRoutes);
 
 /*
  * Route mounting plan (PLAN.md §4.6) — add in the matching phases:
  *
  *   router.use("/ai", aiRoutes);                // POST /ai/chat
- *   router.use("/notifications", notificationRoutes);
  *   router.use("/wishlist", wishlistRoutes);
  *   router.use("/reviews", reviewRoutes);
  *   router.use("/bookings", bookingRoutes);

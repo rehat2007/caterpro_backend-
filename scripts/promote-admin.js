@@ -22,7 +22,7 @@ try {
   const user = await User.findOneAndUpdate(
     { email },
     { $set: { role: "admin", isActive: true } },
-    { new: true }
+    { returnDocument: "after" }
   );
 
   if (!user) {

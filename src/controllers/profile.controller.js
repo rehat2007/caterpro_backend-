@@ -49,7 +49,7 @@ export async function updateProfile(req, res) {
   const user = await User.findByIdAndUpdate(
     req.user._id,
     { $set: update },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   ).lean();
 
   return sendSuccess(res, publicUser(user));
