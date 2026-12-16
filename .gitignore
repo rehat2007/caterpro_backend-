@@ -17,3 +17,6 @@ Thumbs.db
 coverage/
 .vercel/
 *.tsbuildinfo
+
+# local dev MongoDB data (scripts/dev-local.js)
+.mongo-data/
