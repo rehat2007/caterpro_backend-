@@ -7,6 +7,7 @@ import bookingRoutes from "./booking.routes.js";
 import notificationRoutes from "./notification.routes.js";
 import managerRoutes from "./manager.routes.js";
 import paymentRoutes from "./payment.routes.js";
+import reviewRoutes from "./review.routes.js";
 
 const router = Router();
 
@@ -34,6 +35,7 @@ router.use("/bookings", bookingRoutes);
 router.use("/notifications", notificationRoutes);
 router.use("/manager", managerRoutes);
 router.use("/payments", paymentRoutes); // initiate, /my, /stripe/success|cancel (webhook is in app.js)
+router.use("/reviews", reviewRoutes);
 
 /*
  * Route mounting plan (PLAN.md §4.6) — add in the matching phases:
