@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "dev:local": "node scripts/dev-local.js"
+    "dev:local": "node scripts/dev-local.js",
+    "promote-admin": "node scripts/promote-admin.js"
   },
   "engines": {
     "node": ">=22"
