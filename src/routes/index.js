@@ -1,6 +1,7 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import uploadRoutes from "./upload.routes.js";
+import { authMeRouter, profileRouter } from "./profile.routes.js";
 
 const router = Router();
 
@@ -21,13 +22,14 @@ router.get("/health", (_req, res) => {
 });
 
 router.use("/uploads", uploadRoutes);
+router.use("/auth", authMeRouter);
+router.use("/profile", profileRouter);
 
 /*
  * Route mounting plan (PLAN.md §4.6) — add in the matching phases:
  *
  *   router.use("/", publicRoutes);              // packages, categories, testimonials, contact
  *   router.use("/ai", aiRoutes);                // POST /ai/chat
- *   router.use("/profile", profileRoutes);      // PATCH /profile
  *   router.use("/notifications", notificationRoutes);
  *   router.use("/wishlist", wishlistRoutes);
  *   router.use("/reviews", reviewRoutes);
