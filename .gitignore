@@ -20,3 +20,6 @@ coverage/
 
 # local dev MongoDB data (scripts/dev-local.js)
 .mongo-data/
+
+# local development image uploads (used only when Cloudinary is not configured)
+uploads/

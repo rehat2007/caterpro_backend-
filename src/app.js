@@ -1,9 +1,11 @@
 import express from "express";
+import path from "node:path";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import { env } from "./config/env.js";
 import routes from "./routes/index.js";
+import { UPLOADS_ROOT } from "./services/upload.service.js";
 import { notFound } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/error.js";
 import { generalLimiter } from "./middleware/rateLimiters.js";
@@ -17,7 +19,14 @@ export function createApp() {
   app.set("trust proxy", 1);
   app.disable("x-powered-by");
 
-  app.use(helmet());
+  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+
+  // Local development uploads (used when Cloudinary is not configured).
+  // In production images are served from Cloudinary's CDN instead.
+  app.use(
+    "/uploads",
+    express.static(UPLOADS_ROOT, { maxAge: "7d", fallthrough: true })
+  );
 
   app.use(
     cors({
