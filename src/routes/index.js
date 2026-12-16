@@ -10,6 +10,7 @@ import paymentRoutes from "./payment.routes.js";
 import reviewRoutes from "./review.routes.js";
 import adminRoutes from "./admin.routes.js";
 import partnerRoutes from "./partner.routes.js";
+import aiRoutes from "./ai.routes.js";
 
 const router = Router();
 
@@ -40,6 +41,7 @@ router.use("/payments", paymentRoutes); // initiate, /my, /stripe/success|cancel
 router.use("/reviews", reviewRoutes);
 router.use("/admin", adminRoutes);
 router.use("/partner-requests", partnerRoutes);
+router.use("/ai", aiRoutes);
 
 /*
  * Route mounting plan (PLAN.md §4.6) — add in the matching phases:
@@ -49,8 +51,10 @@ router.use("/partner-requests", partnerRoutes);
  *   router.use("/reviews", reviewRoutes);
 router.use("/admin", adminRoutes);
 router.use("/partner-requests", partnerRoutes);
+router.use("/ai", aiRoutes);
  *   router.use("/admin", adminRoutes);
 router.use("/partner-requests", partnerRoutes);
+router.use("/ai", aiRoutes);
  */
 
 export default router;
