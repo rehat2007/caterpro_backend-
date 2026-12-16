@@ -11,6 +11,7 @@ import reviewRoutes from "./review.routes.js";
 import adminRoutes from "./admin.routes.js";
 import partnerRoutes from "./partner.routes.js";
 import aiRoutes from "./ai.routes.js";
+import wishlistRoutes from "./wishlist.routes.js";
 
 const router = Router();
 
@@ -42,19 +43,23 @@ router.use("/reviews", reviewRoutes);
 router.use("/admin", adminRoutes);
 router.use("/partner-requests", partnerRoutes);
 router.use("/ai", aiRoutes);
+router.use("/wishlist", wishlistRoutes);
 
 /*
  * Route mounting plan (PLAN.md §4.6) — add in the matching phases:
  *
- *   router.use("/ai", aiRoutes);                // POST /ai/chat
+ *   router.use("/ai", aiRoutes);
+router.use("/wishlist", wishlistRoutes);                // POST /ai/chat
  *   router.use("/wishlist", wishlistRoutes);
  *   router.use("/reviews", reviewRoutes);
 router.use("/admin", adminRoutes);
 router.use("/partner-requests", partnerRoutes);
 router.use("/ai", aiRoutes);
+router.use("/wishlist", wishlistRoutes);
  *   router.use("/admin", adminRoutes);
 router.use("/partner-requests", partnerRoutes);
 router.use("/ai", aiRoutes);
+router.use("/wishlist", wishlistRoutes);
  */
 
 export default router;
