@@ -12,6 +12,7 @@ import {
 import {
   cancelBooking,
   createBooking,
+  downloadQuotationPdf,
   getBooking,
   listMyBookings,
   myBookingSummary,
@@ -39,6 +40,11 @@ router.get(
 router.get("/my/summary", authorize("customer"), asyncHandler(myBookingSummary));
 
 // Shared (ownership checked inside the controller: owner customer / booking's manager / admin)
+router.get(
+  "/:id/quotation.pdf",
+  validate({ params: bookingIdParamSchema }),
+  asyncHandler(downloadQuotationPdf)
+);
 router.get("/:id", validate({ params: bookingIdParamSchema }), asyncHandler(getBooking));
 router.patch(
   "/:id/cancel",

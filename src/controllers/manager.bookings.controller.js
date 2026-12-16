@@ -10,6 +10,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { escapeRegex } from "../validators/common.js";
 import { sendSuccess, buildPaginationMeta } from "../utils/response.js";
+import { generateQuotationBuffer } from "../services/quotation.service.js";
 
 /** Strict event workflow: each status can only move to the next one. */
 const NEXT_EVENT_STATUS = {
@@ -100,7 +101,21 @@ export const acceptBooking = asyncHandler(async (req, res) => {
   });
 
   if (booking.customerSnapshot.email) {
-    sendEmail({ to: booking.customerSnapshot.email, ...bookingAcceptedEmail(booking) });
+    // Attach the PDF quotation to the confirmation email (if PDF generation fails we still send the email).
+    let attachments;
+    try {
+      const pdf = await generateQuotationBuffer(booking);
+      attachments = [
+        {
+          filename: `CaterPro-Quotation-${booking.bookingCode}.pdf`,
+          content: pdf,
+          contentType: "application/pdf",
+        },
+      ];
+    } catch (error) {
+      console.error("[pdf] Could not generate quotation attachment:", error.message);
+    }
+    sendEmail({ to: booking.customerSnapshot.email, ...bookingAcceptedEmail(booking), attachments });
   }
 
   return sendSuccess(res, booking.toObject());

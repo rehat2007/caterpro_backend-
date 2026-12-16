@@ -15,6 +15,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { ERROR_CODES } from "../utils/codes.js";
 import { generateBookingCode } from "../utils/generators.js";
 import { sendSuccess, buildPaginationMeta } from "../utils/response.js";
+import { generateQuotationBuffer } from "../services/quotation.service.js";
 
 /**
  * POST /api/bookings (customer)
@@ -347,4 +348,38 @@ export const reportIssue = asyncHandler(async (req, res) => {
   });
 
   return sendSuccess(res, booking.toObject());
+});
+
+/**
+ * GET /api/bookings/:id/quotation.pdf
+ * Downloads the approved (accepted) booking quotation as a PDF.
+ * Available to the booking's customer and admins once the request is confirmed.
+ */
+export const downloadQuotationPdf = asyncHandler(async (req, res) => {
+  const { id } = req.validated.params;
+
+  const booking = await Booking.findById(id).lean();
+  if (!booking) {
+    throw ApiError.notFound("Booking not found.", { code: "BOOKING_NOT_FOUND" });
+  }
+
+  const isOwner = String(booking.customerId) === req.user.id;
+  const isAdmin = req.user.role === "admin";
+  if (!isOwner && !isAdmin) {
+    throw ApiError.forbidden("You don't have access to this quotation.");
+  }
+
+  const allowedStatuses = ["confirmed", "preparing", "in_progress", "completed"];
+  if (!allowedStatuses.includes(booking.status)) {
+    throw ApiError.badRequest(
+      "A quotation PDF is available once the booking request has been accepted by the catering manager.",
+      { code: "QUOTATION_NOT_AVAILABLE" }
+    );
+  }
+
+  const pdf = await generateQuotationBuffer(booking);
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", `attachment; filename="CaterPro-Quotation-${booking.bookingCode}.pdf"`);
+  res.setHeader("Content-Length", pdf.length);
+  return res.send(pdf);
 });
