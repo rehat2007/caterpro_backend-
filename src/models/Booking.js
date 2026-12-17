@@ -125,6 +125,8 @@ const bookingSchema = new mongoose.Schema(
 
     paidAt: { type: Date },
     issue: { type: issueSchema, default: () => ({}) },
+    /** True for bookings created by `npm run seed` (removed by `npm run seed:clear`). */
+    isDemo: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

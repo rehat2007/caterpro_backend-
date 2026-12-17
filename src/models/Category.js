@@ -9,6 +9,8 @@ const categorySchema = new mongoose.Schema(
     image: { type: String, default: "" },
     /** Optional lucide icon name chosen by the admin (e.g. "Cake"). */
     icon: { type: String, default: "UtensilsCrossed" },
+    /** True for categories created by `npm run seed` (removed by `npm run seed:clear`). */
+    isDemo: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

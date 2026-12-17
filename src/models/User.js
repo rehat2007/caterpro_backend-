@@ -27,6 +27,8 @@ const userSchema = new mongoose.Schema(
     },
     isActive: { type: Boolean, default: true },
     phone: { type: String, default: "" },
+    /** True for accounts created by `npm run seed` (removed by `npm run seed:clear`). */
+    isDemo: { type: Boolean, default: false },
   },
   {
     collection: "user", // must match Better Auth's collection name exactly

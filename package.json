@@ -10,7 +10,8 @@
     "start": "node src/server.js",
     "dev:local": "node scripts/dev-local.js",
     "promote-admin": "node scripts/promote-admin.js",
-    "seed": "node scripts/seed.js"
+    "seed": "node scripts/seed.js",
+    "seed:clear": "node scripts/clear-demo.js"
   },
   "engines": {
     "node": ">=22"

@@ -57,6 +57,8 @@ const packageSchema = new mongoose.Schema(
     /** Soft delete — set when a package has bookings so history stays intact. */
     isDeleted: { type: Boolean, default: false },
     isFeatured: { type: Boolean, default: false },
+    /** True for packages created by `npm run seed` (removed by `npm run seed:clear`). */
+    isDemo: { type: Boolean, default: false },
     ratingAvg: { type: Number, default: 0 },
     ratingCount: { type: Number, default: 0 },
   },

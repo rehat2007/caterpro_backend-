@@ -17,8 +17,10 @@ Created by `npm run seed` (run it after the frontend is reachable — Better Aut
 | Role | Email | Password |
 |---|---|---|
 | Admin | `admin@caterpro.com` | `Admin@12345` |
-| Catering Manager | `manager@caterpro.com` | `Manager@12345` |
-| Customer | `customer@caterpro.com` | `Customer@12345` |
+| Catering Manager (Royal Spice Caterers) | `manager@caterpro.com` | `Manager@12345` |
+| Catering Manager (Shahi Dawat Catering) | `manager2@caterpro.com` | `Manager@12345` |
+| Customer (main demo account) | `customer@caterpro.com` | `Customer@12345` |
+| Additional demo customers | `rafiq@caterpro.com`, `nusrat@caterpro.com`, `karim@caterpro.com` | `Reviewer@12345` |
 
 ## Tech Stack
 
@@ -72,14 +74,19 @@ Check it is alive: `curl http://localhost:5000/api/health`
 
 > **Local development without MongoDB/Atlas:** `npm run dev:local` starts a persistent single-node MongoDB replica set (data in `backend/.mongo-data`, port 27017 — a replica set because Better Auth transactions need one) and then boots the API.
 
-### Seeding demo data
+### Seeding demo data (and removing it)
 
 With the frontend running (it hosts Better Auth's sign-up endpoint):
 
 ```bash
-npm run seed          # creates admin/manager/customer accounts, 5 categories, 9 packages, bookings, payments, reviews
+npm run seed          # clears previous demo data, then creates a rich demo dataset for all 3 dashboards
+npm run seed:clear    # removes ONLY the demo data (demo accounts + everything they own)
 npm run promote-admin -- someone@example.com   # promote any existing account to Admin
 ```
+
+**What `npm run seed` creates:** 7 demo accounts (1 admin, 2 catering managers, 4 customers), 2 catering businesses, 5 categories, 13 packages with menus, 12 completed & paid bookings with 8 reviews, 12 active/recent bookings covering every status (pending, confirmed, preparing, in progress, completed-unpaid "awaiting payment", rejected, cancelled), 2 reported issues (1 open, 1 resolved), 1 pending partner application, wishlist items and in-app notifications.
+
+**Removing the demo data safely:** everything seeded is tagged (`isDemo: true` on users, categories, packages, bookings, transactions and reviews) and the demo emails are reserved in `scripts/demo-config.js`. `npm run seed:clear` (see `scripts/demo-cleanup.js`) deletes only those accounts/documents plus records owned by the demo users (wishlists, notifications, profiles, partner requests, sessions, Better Auth accounts). Non-demo accounts and their data are left untouched. Use `npm run seed:clear -- --keep-admin` to keep admin accounts as permanent accounts. Never push the local database (`.mongo-data/` is git-ignored) — demo data exists only in your local/dev MongoDB.
 
 ### Scripts
 
@@ -88,7 +95,8 @@ npm run promote-admin -- someone@example.com   # promote any existing account to
 | `npm run dev` | Start with auto-reload (`node --watch`) using `MONGODB_URI` from `.env` |
 | `npm run dev:local` | Start a local MongoDB replica set + the API (no Atlas needed) |
 | `npm start` | Start for production |
-| `npm run seed` | Seed demo accounts, categories, packages, bookings, transactions and reviews (idempotent) |
+| `npm run seed` | Rebuild the demo dataset (clears previous demo data first) |
+| `npm run seed:clear` | Remove ONLY the demo data (add `-- --keep-admin` to keep admin accounts) |
 | `npm run promote-admin -- <email>` | Promote an existing account to Admin |
 
 ## Environment Variables

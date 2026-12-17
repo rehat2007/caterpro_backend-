@@ -32,6 +32,8 @@ const transactionSchema = new mongoose.Schema(
     exchangeRate: { type: Number, default: 0 },
 
     method: { type: String, default: "stripe_checkout" },
+    /** True for transactions created by `npm run seed` (removed by `npm run seed:clear`). */
+    isDemo: { type: Boolean, default: false },
     status: {
       type: String,
       enum: TRANSACTION_STATUSES,

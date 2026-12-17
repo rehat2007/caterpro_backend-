@@ -21,6 +21,8 @@ const reviewSchema = new mongoose.Schema(
 
     rating: { type: Number, required: true, min: 1, max: 5 },
     comment: { type: String, required: true, trim: true },
+    /** True for reviews created by `npm run seed` (removed by `npm run seed:clear`). */
+    isDemo: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
