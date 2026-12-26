@@ -6,9 +6,9 @@
 
 ## Live API
 
-- **Base URL:** `https://<your-render-domain>/api` _(add after deploying)_
-- **Health check:** `GET https://<your-render-domain>/api/health`
-- **Frontend:** `https://<your-vercel-domain>` _(add after deploying)_
+- **Base URL:** `https://caterpro-backend-uxe3.onrender.com/api`
+- **Health check:** `GET https://caterpro-backend-uxe3.onrender.com/api/health`
+- **Frontend:** `https://caterpro-frontend.vercel.app`
 
 ## Demo Accounts
 
@@ -129,10 +129,10 @@ Local webhook testing: `stripe listen --forward-to localhost:5000/api/payments/s
 1. Create a **Web Service** from this repository (root directory = repo root; runtime Node; Node 22+).
 2. **Build command:** `npm install --omit=dev` (the backend has no build step; this skips dev-only helpers like `mongodb-memory-server`).
 3. **Start command:** `npm start` · **Health check path:** `/api/health`.
-4. Add all environment variables (`NODE_ENV=production`, `MONGODB_URI`, `FRONTEND_URL=https://<vercel-domain>`, `BETTER_AUTH_URL=https://<vercel-domain>`, `BACKEND_URL=https://<render-domain>`, Cloudinary, Stripe, Gemini, SMTP, seed credentials).
-5. In the Stripe dashboard add a webhook endpoint `https://<render-domain>/api/payments/stripe/webhook` for `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_failed`, then set `STRIPE_WEBHOOK_SECRET` and redeploy.
+4. Add all environment variables (`NODE_ENV=production`, `MONGODB_URI`, `FRONTEND_URL=https://caterpro-frontend.vercel.app`, `BETTER_AUTH_URL=https://caterpro-frontend.vercel.app`, `BACKEND_URL=https://caterpro-backend-uxe3.onrender.com`, Cloudinary, Stripe, Gemini, SMTP, seed credentials).
+5. In the Stripe dashboard add a webhook endpoint `https://caterpro-backend-uxe3.onrender.com/api/payments/stripe/webhook` for `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_failed`, then set `STRIPE_WEBHOOK_SECRET` and redeploy.
 6. Run `npm run seed` once locally with `MONGODB_URI` and `BETTER_AUTH_URL` pointing at production (the frontend must be live during seeding).
-7. Optional: ping `https://<render-domain>/api/health` every 5–10 minutes (e.g. cron-job.org / UptimeRobot) to reduce free-tier cold starts.
+7. Optional: ping `https://caterpro-backend-uxe3.onrender.com/api/health` every 5–10 minutes (e.g. cron-job.org / UptimeRobot) to reduce free-tier cold starts.
 
 ## Folder Structure
 
@@ -148,7 +148,7 @@ src/
 ├── routes/                      # index + one router per domain
 ├── validators/                  # Zod schemas per domain
 └── utils/                       # ApiError, asyncHandler, codes, response, format (serializers), generators
-scripts/                         # seed.js, promote-admin.js, dev-local.js
+scripts/                         # seed.js, clear-demo.js, demo-cleanup.js, demo-config.js, promote-admin.js, dev-local.js
 ```
 
 ## npm Packages Used
